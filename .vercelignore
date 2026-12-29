@@ -1,0 +1,7 @@
+*.py
+*.bak
+README.md
+output/
+__pycache__/
+a golden-peach bouquet*.mp4
+.git/
