@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*.bak
+.vercel/
+output/
+a golden-peach bouquet*.mp4

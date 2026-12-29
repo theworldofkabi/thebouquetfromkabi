@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>BouquetFromKaBi.deV</title>
+  <meta name="description" content="A golden-peach ASCII bouquet surrounded by butterflies, crafted in Python." />
+  <meta property="og:title" content="BouquetFromKaBi.deV" />
+  <meta property="og:description" content="A golden-peach bouquet surrounded by butterflies, crafted purely with Python and math." />
+  <meta property="og:type" content="website" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      background: #000000;
+      overflow: hidden;
+      font-family: "Lucida Console", Consolas, "DejaVu Sans Mono", ui-monospace, monospace;
+      color: #eeeeee;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000000;
+      display: block;
+    }
+    .controls {
+      position: fixed;
+      right: max(18px, env(safe-area-inset-right));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 10;
+      transition: opacity 0.35s ease;
+    }
+    .hint {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(18, 16, 14, 0.72);
+      border: 1px solid rgba(255, 224, 188, 0.28);
+      color: rgba(255, 232, 208, 0.92);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      z-index: 10;
+      transition: opacity 0.4s ease, transform 0.3s ease;
+      white-space: nowrap;
+    }
+    .hint.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(8px);
+    }
+    button.icon-btn {
+      appearance: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 224, 188, 0.24);
+      background: rgba(18, 16, 14, 0.65);
+      color: rgba(255, 232, 208, 0.92);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+    button.icon-btn:hover {
+      background: rgba(38, 32, 26, 0.85);
+      border-color: rgba(255, 224, 188, 0.55);
+    }
+    button.icon-btn:active {
+      transform: scale(0.94);
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <video id="vid" src="./bouquet.mp4" autoplay loop muted playsinline preload="auto"></video>
+  </main>
+
+  <button class="hint" id="soundHint" type="button" aria-label="Enable sound">
+    Tap for sound
+  </button>
+
+  <div class="controls" aria-label="Playback controls">
+    <button class="icon-btn" id="soundBtn" type="button" title="Toggle sound" aria-label="Toggle sound">
+      <svg id="soundIcon" viewBox="0 0 24 24">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+    <button class="icon-btn" id="replayBtn" type="button" title="Replay" aria-label="Replay">
+      <svg viewBox="0 0 24 24">
+        <polyline points="1 4 1 10 7 10"></polyline>
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" id="fsBtn" type="button" title="Fullscreen" aria-label="Toggle fullscreen">
+      <svg viewBox="0 0 24 24">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+        <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+        <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+        <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    const vid = document.getElementById("vid");
+    const soundBtn = document.getElementById("soundBtn");
+    const soundIcon = document.getElementById("soundIcon");
+    const soundHint = document.getElementById("soundHint");
+    const replayBtn = document.getElementById("replayBtn");
+    const fsBtn = document.getElementById("fsBtn");
+    const stage = document.getElementById("stage");
+
+    const mutedSVG =
+      '<path d="M11 5L6 9H2v6h4l5 4V5z"></path>' +
+      '<line x1="23" y1="9" x2="17" y2="15"></line>' +
+      '<line x1="17" y1="9" x2="23" y2="15"></line>';
+    const unmutedSVG =
+      '<path d="M11 5L6 9H2v6h4l5 4V5z"></path>' +
+      '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>' +
+      '<path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
+
+    function syncSoundUI() {
+      soundIcon.innerHTML = vid.muted ? mutedSVG : unmutedSVG;
+      soundBtn.setAttribute("aria-label", vid.muted ? "Unmute sound" : "Mute sound");
+      soundHint.classList.toggle("hidden", !vid.muted);
+    }
+
+    function toggleSound() {
+      vid.muted = !vid.muted;
+      if (vid.paused) vid.play().catch(() => {});
+      syncSoundUI();
+    }
+
+    function enableSoundOnce() {
+      if (vid.muted) {
+        vid.muted = false;
+        vid.play().catch(() => {});
+        syncSoundUI();
+      }
+    }
+
+    soundBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleSound(); });
+    soundHint.addEventListener("click", (e) => { e.stopPropagation(); enableSoundOnce(); });
+    stage.addEventListener("click", () => {
+      if (vid.muted) {
+        enableSoundOnce();
+      } else if (vid.paused) {
+        vid.play().catch(() => {});
+      } else {
+        vid.pause();
+      }
+    });
+
+    replayBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      vid.currentTime = 0;
+      vid.play().catch(() => {});
+    });
+
+    fsBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
+    });
+
+    vid.play().catch(() => {});
+    syncSoundUI();
+  </script>
+</body>
+</html>
